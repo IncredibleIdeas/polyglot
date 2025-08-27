@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="utf-8">
+    <title>PolyGlot - Translator & Dictionary</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        textarea {
+            resize: none;
+        }
+        .language-select {
+            background-color: #f8fafc;
+            border-radius: 0.375rem;
+            padding: 0.5rem;
+        }
+        .language-select:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.5);
+        }
+        .icon-btn {
+            transition: all 0.2s ease;
+        }
+        .icon-btn:hover {
+            transform: scale(1.1);
+            color: #667eea;
+        }
+        .action-btn {
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+        }
+        .action-btn:active {
+            transform: translateY(0);
+        }
+        .tab-btn.active {
+            background-color: #4f46e5;
+            color: white;
+        }
+        .word-phonetic {
+            color: #6b7280;
+            font-style: italic;
+        }
+        .synonym-tag {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .synonym-tag:hover {
+            background-color: #e0e7ff;
+            color: #4f46e5;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="min-h-screen gradient-bg flex items-center justify-center p-4">
+    <div class="w-full max-w-4xl bg-white rounded-xl shadow-2xl overflow-hidden">
+        <div class="p-6 bg-white">
+            <h1 class="text-3xl font-bold text-center text-gray-800 mb-2">PolyGlot</h1>
+            <p class="text-center text-gray-600 mb-6">Translate between languages & look up word definitions</p>
+            
+            <!-- Tab Navigation -->
+            <div class="flex mb-6 bg-gray-100 rounded-lg p-1">
+                <button id="translate-tab" class="tab-btn flex-1 py-2 px-4 rounded-lg font-medium active">Translator</button>
+                <button id="dictionary-tab" class="tab-btn flex-1 py-2 px-4 rounded-lg font-medium">Dictionary</button>
+            </div>
+            
+            <!-- Translator Tab Content -->
+            <div id="translate-content" class="tab-content active">
+                <div class="flex flex-col md:flex-row gap-4 mb-6">
+                    <div class="flex-1">
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="text-sm font-medium text-gray-700">From:</label>
+                            <div class="flex space-x-2">
+                                <button id="clear-from" class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-2 py-1 rounded">
+                                    <i class="fas fa-eraser mr-1"></i>Clear
+                                </button>
+                                <button id="detect-lang" class="text-xs bg-blue-100 hover:bg-blue-200 text-blue-700 px-2 py-1 rounded">
+                                    <i class="fas fa-search mr-1"></i>Detect
+                                </button>
+                            </div>
+                        </div>
+                        <div class="relative">
+                            <textarea id="from-text" class="w-full h-40 p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter text to translate..."></textarea>
+                            <div class="absolute bottom-3 right-3 flex space-x-2">
+                                <button id="from-copy" class="icon-btn text-gray-500 hover:text-blue-600">
+                                    <i class="far fa-copy"></i>
+                                </button>
+                                <button id="from-speak" class="icon-btn text-gray-500 hover:text-blue-600">
+                                    <i class="fas fa-volume-up"></i>
+                                </button>
+                                <span id="from-count" class="text-xs text-gray-500">0/5000</span>
+                            </div>
+                        </div>
+                        <div class="mt-2 flex items-center">
+                            <select id="from-lang" class="language-select flex-1 mr-2">
+                                <!-- Languages will be populated by JavaScript -->
+                            </select>
+                            <button id="swap-langs" class="p-2 bg-gray-100 hover:bg-gray-200 rounded-full text-gray-700">
+                                <i class="fas fa-exchange-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="flex-1">
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="text-sm font-medium text-gray-700">To:</label>
+                            <button id="clear-to" class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-2 py-1 rounded">
+                                <i class="fas fa-eraser mr-1"></i>Clear
+                            </button>
+                        </div>
+                        <div class="relative">
+                            <textarea id="to-text" readonly class="w-full h-40 p-4 border border-gray-300 rounded-lg bg-gray-50" placeholder="Translation will appear here..."></textarea>
+                            <div class="absolute bottom-3 right-3 flex space-x-2">
+                                <button id="to-copy" class="icon-btn text-gray-500 hover:text-blue-600">
+                                    <i class="far fa-copy"></i>
+                                </button>
+                                <button id="to-speak" class="icon-btn text-gray-500 hover:text-blue-600">
+                                    <i class="fas fa-volume-up"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            <select id="to-lang" class="language-select w-full">
+                                <!-- Languages will be populated by JavaScript -->
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex justify-center">
+                    <button id="translate-btn" class="action-btn px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow-md">
+                        <i class="fas fa-language mr-2"></i>Translate
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Dictionary Tab Content -->
+            <div id="dictionary-content" class="tab-content">
+                <div class="relative mb-6">
+                    <div class="search-box relative">
+                        <input id="dictionary-input" type="text" class="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Search for a word..." spellcheck="false">
+                        <button id="dictionary-search" class="absolute right-14 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-blue-600">
+                            <i class="fas fa-search"></i>
+                        </button>
+                        <button id="clear-dictionary" class="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-blue-600">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <p id="dictionary-info" class="mt-2 text-gray-600">Type any English word and press enter to get meaning, examples, synonyms, etc.</p>
+                </div>
+                
+                <div id="dictionary-results" class="hidden">
+                    <div class="word-header flex justify-between items-center mb-4 p-4 bg-gray-50 rounded-lg">
+                        <div>
+                            <h2 id="word-title" class="text-2xl font-bold"></h2>
+                            <span id="word-phonetic" class="word-phonetic"></span>
+                        </div>
+                        <button id="word-speak" class="p-2 text-gray-500 hover:text-blue-600 rounded-full hover:bg-gray-100">
+                            <i class="fas fa-volume-up text-xl"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="space-y-6">
+                        <div class="meaning-section">
+                            <h3 class="font-semibold text-lg mb-2">Meaning</h3>
+                            <p id="word-meaning" class="text-gray-700"></p>
+                        </div>
+                        
+                        <div class="example-section">
+                            <h3 class="font-semibold text-lg mb-2">Example</h3>
+                            <p id="word-example" class="text-gray-700 italic"></p>
+                        </div>
+                        
+                        <div class="synonyms-section">
+                            <h3 class="font-semibold text-lg mb-2">Synonyms</h3>
+                            <div id="synonyms-list" class="flex flex-wrap gap-2"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- History Section (Shared between both tabs) -->
+            <div class="mt-6 p-4 bg-blue-50 rounded-lg hidden" id="history-section">
+                <h3 class="font-medium text-gray-800 mb-2 flex items-center">
+                    <i class="fas fa-history mr-2"></i>History
+                </h3>
+                <ul id="history-list" class="space-y-2 max-h-40 overflow-y-auto">
+                    <!-- History items will be added here -->
+                </ul>
+            </div>
+        </div>
+        
+        <div class="p-4 bg-gray-50 border-t border-gray-200 flex justify-between items-center">
+            <div class="text-sm text-gray-600">
+                <i class="fas fa-info-circle mr-1"></i> 
+                <span id="api-info">Powered by MyMemory Translation API & DictionaryAPI</span>
+            </div>
+            <button id="toggle-history" class="text-sm text-blue-600 hover:text-blue-800 flex items-center">
+                <i class="fas fa-history mr-1"></i> Show History
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Language data
+        const countries = {
+            "am-ET": "Amharic",
+            "ar-SA": "Arabic",
+            "be-BY": "Bielarus",
+            "bem-ZM": "Bemba",
+            "bi-VU": "Bislama",
+            "bjs-BB": "Bajan",
+            "bn-IN": "Bengali",
+            "bo-CN": "Tibetan",
+            "br-FR": "Breton",
+            "bs-BA": "Bosnian",
+            "ca-ES": "Catalan",
+            "cop-EG": "Coptic",
+            "cs-CZ": "Czech",
+            "cy-GB": "Welsh",
+            "da-DK": "Danish",
+            "dz-BT": "Dzongkha",
+            "de-DE": "German",
+            "dv-MV": "Maldivian",
+            "el-GR": "Greek",
+            "en-GB": "English",
+            "es-ES": "Spanish",
+            "et-EE": "Estonian",
+            "eu-ES": "Basque",
+            "fa-IR": "Persian",
+            "fi-FI": "Finnish",
+            "fn-FNG": "Fanagalo",
+            "fo-FO": "Faroese",
+            "fr-FR": "French",
+            "gl-ES": "Galician",
+            "gu-IN": "Gujarati",
+            "ha-NE": "Hausa",
+            "he-IL": "Hebrew",
+            "hi-IN": "Hindi",
+            "hr-HR": "Croatian",
+            "hu-HU": "Hungarian",
+            "id-ID": "Indonesian",
+            "is-IS": "Icelandic",
+            "it-IT": "Italian",
+            "ja-JP": "Japanese",
+            "kk-KZ": "Kazakh",
+            "km-KM": "Khmer",
+            "kn-IN": "Kannada",
+            "ko-KR": "Korean",
+            "ku-TR": "Kurdish",
+            "ky-KG": "Kyrgyz",
+            "la-VA": "Latin",
+            "lo-LA": "Lao",
+            "lv-LV": "Latvian",
+            "men-SL": "Mende",
+            "mg-MG": "Malagasy",
+            "mi-NZ": "Maori",
+            "ms-MY": "Malay",
+            "mt-MT": "Maltese",
+            "my-MM": "Burmese",
+            "ne-NP": "Nepali",
+            "niu-NU": "Niuean",
+            "nl-NL": "Dutch",
+            "no-NO": "Norwegian",
+            "ny-MW": "Nyanja",
+            "ur-PK": "Pakistani",
+            "pau-PW": "Palauan",
+            "pa-IN": "Panjabi",
+            "ps-PK": "Pashto",
+            "pis-SB": "Pijin",
+            "pl-PL": "Polish",
+            "pt-PT": "Portuguese",
+            "rn-BI": "Kirundi",
+            "ro-RO": "Romanian",
+            "ru-RU": "Russian",
+            "sg-CF": "Sango",
+            "si-LK": "Sinhala",
+            "sk-SK": "Slovak",
+            "sm-WS": "Samoan",
+            "sn-ZW": "Shona",
+            "so-SO": "Somali",
+            "sq-AL": "Albanian",
+            "sr-RS": "Serbian",
+            "sv-SE": "Swedish",
+            "sw-SZ": "Swahili",
+            "ta-LK": "Tamil",
+            "te-IN": "Telugu",
+            "tet-TL": "Tetum",
+            "tg-TJ": "Tajik",
+            "th-TH": "Thai",
+            "ti-TI": "Tigrinya",
+            "tk-TM": "Turkmen",
+            "tl-PH": "Tagalog",
+            "tn-BW": "Tswana",
+            "to-TO": "Tongan",
+            "tr-TR": "Turkish",
+            "uk-UA": "Ukrainian",
+            "uz-UZ": "Uzbek",
+            "vi-VN": "Vietnamese",
+            "wo-SN": "Wolof",
+            "xh-ZA": "Xhosa",
+            "yi-YD": "Yiddish",
+            "zu-ZA": "Zulu"
+        };
+
+        // DOM Elements
+        // Translator elements
+        const fromText = document.getElementById("from-text");
+        const toText = document.getElementById("to-text");
+        const fromLang = document.getElementById("from-lang");
+        const toLang = document.getElementById("to-lang");
+        const swapBtn = document.getElementById("swap-langs");
+        const translateBtn = document.getElementById("translate-btn");
+        const fromCopyBtn = document.getElementById("from-copy");
+        const toCopyBtn = document.getElementById("to-copy");
+        const fromSpeakBtn = document.getElementById("from-speak");
+        const toSpeakBtn = document.getElementById("to-speak");
+        const clearFromBtn = document.getElementById("clear-from");
+        const clearToBtn = document.getElementById("clear-to");
+        const detectLangBtn = document.getElementById("detect-lang");
+        const fromCount = document.getElementById("from-count");
+        
+        // Dictionary elements
+        const dictionaryInput = document.getElementById("dictionary-input");
+        const dictionarySearchBtn = document.getElementById("dictionary-search");
+        const clearDictionaryBtn = document.getElementById("clear-dictionary");
+        const dictionaryInfo = document.getElementById("dictionary-info");
+        const dictionaryResults = document.getElementById("dictionary-results");
+        const wordTitle = document.getElementById("word-title");
+        const wordPhonetic = document.getElementById("word-phonetic");
+        const wordMeaning = document.getElementById("word-meaning");
+        const wordExample = document.getElementById("word-example");
+        const synonymsList = document.getElementById("synonyms-list");
+        const wordSpeakBtn = document.getElementById("word-speak");
+        
+        // Tab elements
+        const translateTab = document.getElementById("translate-tab");
+        const dictionaryTab = document.getElementById("dictionary-tab");
+        const translateContent = document.getElementById("translate-content");
+        const dictionaryContent = document.getElementById("dictionary-content");
+        const apiInfo = document.getElementById("api-info");
+        
+        // Shared elements
+        const toggleHistoryBtn = document.getElementById("toggle-history");
+        const historySection = document.getElementById("history-section");
+        const historyList = document.getElementById("history-list");
+        
+        // Audio element for pronunciation
+        let audio;
+
+        // Initialize the app
+        function init() {
+            populateLanguageDropdowns();
+            loadHistory();
+            setupEventListeners();
+        }
+
+        // Populate language dropdowns
+        function populateLanguageDropdowns() {
+            for (const [code, name] of Object.entries(countries)) {
+                const fromOption = document.createElement("option");
+                fromOption.value = code;
+                fromOption.textContent = name;
+                if (code === "en-GB") fromOption.selected = true;
+                fromLang.appendChild(fromOption);
+                
+                const toOption = document.createElement("option");
+                toOption.value = code;
+                toOption.textContent = name;
+                if (code === "es-ES") toOption.selected = true;
+                toLang.appendChild(toOption);
+            }
+        }
+
+        // Set up event listeners
+        function setupEventListeners() {
+            // Tab switching
+            translateTab.addEventListener("click", () => switchTab('translate'));
+            dictionaryTab.addEventListener("click", () => switchTab('dictionary'));
+            
+            // Translator functionality
+            translateBtn.addEventListener("click", translateText);
+            swapBtn.addEventListener("click", swapLanguages);
+            fromCopyBtn.addEventListener("click", () => copyToClipboard(fromText));
+            toCopyBtn.addEventListener("click", () => copyToClipboard(toText));
+            fromSpeakBtn.addEventListener("click", () => speakText(fromText.value, fromLang.value));
+            toSpeakBtn.addEventListener("click", () => speakText(toText.value, toLang.value));
+            clearFromBtn.addEventListener("click", () => {
+                fromText.value = "";
+                fromText.focus();
+                updateCharacterCount();
+            });
+            clearToBtn.addEventListener("click", () => {
+                toText.value = "";
+            });
+            detectLangBtn.addEventListener("click", detectLanguage);
+            fromText.addEventListener("input", updateCharacterCount);
+            fromText.addEventListener("keydown", (e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    translateText();
+                }
+            });
+            
+            // Dictionary functionality
+            dictionarySearchBtn.addEventListener("click", searchDictionary);
+            clearDictionaryBtn.addEventListener("click", clearDictionary);
+            dictionaryInput.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") {
+                    searchDictionary();
+                }
+            });
+            wordSpeakBtn.addEventListener("click", playWordAudio);
+            
+            // Shared functionality
+            toggleHistoryBtn.addEventListener("click", toggleHistory);
+        }
+
+        // Switch between tabs
+        function switchTab(tab) {
+            if (tab === 'translate') {
+                translateTab.classList.add("active");
+                dictionaryTab.classList.remove("active");
+                translateContent.classList.add("active");
+                dictionaryContent.classList.remove("active");
+                apiInfo.textContent = "Powered by MyMemory Translation API & DictionaryAPI";
+            } else {
+                translateTab.classList.remove("active");
+                dictionaryTab.classList.add("active");
+                translateContent.classList.remove("active");
+                dictionaryContent.classList.add("active");
+                apiInfo.textContent = "Powered by DictionaryAPI";
+            }
+        }
+
+        // Translate text
+        function translateText() {
+            const text = fromText.value.trim();
+            const translateFrom = fromLang.value;
+            const translateTo = toLang.value;
+            
+            if (!text) {
+                showAlert("Please enter text to translate", "error");
+                return;
+            }
+            
+            if (translateFrom === translateTo) {
+                showAlert("Source and target languages are the same", "warning");
+                return;
+            }
+            
+            // Show loading state
+            toText.value = "";
+            toText.placeholder = "Translating...";
+            translateBtn.disabled = true;
+            translateBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Translating...';
+            
+            const apiUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${translateFrom}|${translateTo}`;
+            
+            fetch(apiUrl)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error("Network response was not ok");
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.responseData) {
+                        let translatedText = data.responseData.translatedText;
+                        
+                        // Check for matches that might be better
+                        if (data.matches && data.matches.length > 0) {
+                            const exactMatch = data.matches.find(match => match.match > 0.9);
+                            if (exactMatch) {
+                                translatedText = exactMatch.translation;
+                            }
+                        }
+                        
+                        toText.value = translatedText;
+                        saveToHistory({
+                            type: 'translation',
+                            original: text,
+                            result: translatedText,
+                            from: translateFrom,
+                            to: translateTo
+                        });
+                    } else {
+                        throw new Error("No translation data received");
+                    }
+                })
+                .catch(error => {
+                    console.error("Translation error:", error);
+                    showAlert("Translation failed. Please try again.", "error");
+                    toText.value = "";
+                })
+                .finally(() => {
+                    toText.placeholder = "Translation";
+                    translateBtn.disabled = false;
+                    translateBtn.innerHTML = '<i class="fas fa-language mr-2"></i>Translate';
+                });
+        }
+
+        // Search dictionary
+        function searchDictionary() {
+            const word = dictionaryInput.value.trim();
+            
+            if (!word) {
+                showAlert("Please enter a word to look up", "error");
+                return;
+            }
+            
+            dictionaryInfo.style.color = "#000";
+            dictionaryInfo.innerHTML = `Searching for <span class="font-medium">"${word}"</span>`;
+            dictionaryResults.classList.add("hidden");
+            
+            const apiUrl = `https://api.dictionaryapi.dev/api/v2/entries/en/${word}`;
+            
+            fetch(apiUrl)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error("Word not found");
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    displayDictionaryResults(data[0], word);
+                    saveToHistory({
+                        type: 'dictionary',
+                        word: word,
+                        data: data[0]
+                    });
+                })
+                .catch(error => {
+                    console.error("Dictionary error:", error);
+                    dictionaryInfo.innerHTML = `Can't find definition for <span class="font-medium">"${word}"</span>. Please try another word.`;
+                    dictionaryResults.classList.add("hidden");
+                });
+        }
+
+        // Display dictionary results
+        function displayDictionaryResults(result, word) {
+            if (!result) {
+                dictionaryInfo.innerHTML = `Can't find definition for <span class="font-medium">"${word}"</span>. Please try another word.`;
+                return;
+            }
+            
+            // Reset previous results
+            wordTitle.textContent = "";
+            wordPhonetic.textContent = "";
+            wordMeaning.textContent = "";
+            wordExample.textContent = "";
+            synonymsList.innerHTML = "";
+            
+            // Get the first meaning (for simplicity)
+            const firstMeaning = result.meanings[0];
+            const firstDefinition = firstMeaning?.definitions[0];
+            
+            if (!firstMeaning || !firstDefinition) {
+                dictionaryInfo.innerHTML = `No definitions found for <span class="font-medium">"${word}"</span>`;
+                return;
+            }
+            
+            // Display word info
+            wordTitle.textContent = word;
+            
+            // Display phonetic if available
+            if (result.phonetic) {
+                wordPhonetic.textContent = result.phonetic;
+            } else if (result.phonetics?.length > 0 && result.phonetics[0].text) {
+                wordPhonetic.textContent = result.phonetics[0].text;
+            }
+            
+            // Set audio if available
+            if (result.phonetics?.length > 0) {
+                const phoneticWithAudio = result.phonetics.find(p => p.audio);
+                if (phoneticWithAudio) {
+                    audio = new Audio(phoneticWithAudio.audio);
+                } else {
+                    audio = null;
+                }
+            }
+            
+            // Display meaning
+            wordMeaning.textContent = firstDefinition.definition || "No definition available";
+            
+            // Display example if available
+            if (firstDefinition.example) {
+                wordExample.textContent = `"${firstDefinition.example}"`;
+            } else {
+                wordExample.textContent = "No example available";
+            }
+            
+            // Display synonyms if available
+            if (firstDefinition.synonyms?.length > 0) {
+                firstDefinition.synonyms.slice(0, 5).forEach(synonym => {
+                    const synonymTag = document.createElement("span");
+                    synonymTag.className = "synonym-tag bg-gray-100 text-gray-800 px-3 py-1 rounded-full text-sm";
+                    synonymTag.textContent = synonym;
+                    synonymTag.addEventListener("click", () => {
+                        dictionaryInput.value = synonym;
+                        searchDictionary();
+                    });
+                    synonymsList.appendChild(synonymTag);
+                });
+            } else {
+                const noSynonyms = document.createElement("span");
+                noSynonyms.className = "text-gray-500";
+                noSynonyms.textContent = "No synonyms available";
+                synonymsList.appendChild(noSynonyms);
+            }
+            
+            // Show results and update info
+            dictionaryResults.classList.remove("hidden");
+            dictionaryInfo.innerHTML = `Results for <span class="font-medium">"${word}"</span>`;
+        }
+
+        // Play word audio
+        function playWordAudio() {
+            if (!audio) {
+                showAlert("No audio available for this word", "warning");
+                return;
+            }
+            
+            wordSpeakBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            audio.play();
+            
+            audio.onended = () => {
+                wordSpeakBtn.innerHTML = '<i class="fas fa-volume-up"></i>';
+            };
+        }
+
+        // Clear dictionary search
+        function clearDictionary() {
+            dictionaryInput.value = "";
+            dictionaryInput.focus();
+            dictionaryResults.classList.add("hidden");
+            dictionaryInfo.style.color = "#9A9A9A";
+            dictionaryInfo.innerHTML = "Type any English word and press enter to get meaning, examples, synonyms, etc.";
+        }
+
+        // Swap languages
+        function swapLanguages() {
+            const tempText = fromText.value;
+            const tempLang = fromLang.value;
+            
+            fromText.value = toText.value;
+            toText.value = tempText;
+            
+            fromLang.value = toLang.value;
+            toLang.value = tempLang;
+            
+            if (fromText.value) {
+                fromText.focus();
+            }
+        }
+
+        // Copy text to clipboard
+        function copyToClipboard(textElement) {
+            if (!textElement.value) {
+                showAlert("Nothing to copy", "warning");
+                return;
+            }
+            
+            navigator.clipboard.writeText(textElement.value)
+                .then(() => {
+                    showAlert("Copied to clipboard", "success");
+                })
+                .catch(err => {
+                    console.error("Failed to copy:", err);
+                    showAlert("Failed to copy", "error");
+                });
+        }
+
+        // Speak text
+        function speakText(text, lang) {
+            if (!text) {
+                showAlert("Nothing to speak", "warning");
+                return;
+            }
+            
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = lang;
+                utterance.rate = 0.9;
+                speechSynthesis.speak(utterance);
+            } else {
+                showAlert("Text-to-speech not supported in your browser", "warning");
+            }
+        }
+
+        // Detect language
+        function detectLanguage() {
+            const text = fromText.value.trim();
+            
+            if (!text) {
+                showAlert("Please enter text to detect language", "error");
+                return;
+            }
+            
+            const detectedLang = detectLanguageSimple(text);
+            
+            if (detectedLang) {
+                fromLang.value = detectedLang;
+                showAlert(`Detected language: ${countries[detectedLang]}`, "success");
+            } else {
+                showAlert("Could not detect language. Using default.", "warning");
+            }
+        }
+
+        // Simple language detection (for demo)
+        function detectLanguageSimple(text) {
+            if (/[\u0600-\u06FF]/.test(text)) return "ar-SA"; // Arabic
+            if (/[\u4E00-\u9FFF]/.test(text)) return "zh-CN";  // Chinese
+            if (/[\u0400-\u04FF]/.test(text)) return "ru-RU"; // Russian
+            if (/[\u3040-\u309F\u30A0-\u30FF]/.test(text)) return "ja-JP"; // Japanese
+            if (/[\uAC00-\uD7AF]/.test(text)) return "ko-KR";  // Korean
+            if (/[\u0900-\u097F]/.test(text)) return "hi-IN";  // Hindi
+            
+            const commonWords = {
+                "the": "en-GB",
+                "and": "en-GB",
+                "und": "de-DE",
+                "et": "fr-FR",
+                "y": "es-ES",
+                "e": "it-IT",
+                "en": "nl-NL"
+            };
+            
+            const firstFewWords = text.toLowerCase().split(/\s+/).slice(0, 5);
+            for (const word of firstFewWords) {
+                if (commonWords[word]) {
+                    return commonWords[word];
+                }
+            }
+            
+            return null;
+        }
+
+        // Update character count
+        function updateCharacterCount() {
+            const currentLength = fromText.value.length;
+            const maxLength = 5000;
+            fromCount.textContent = `${currentLength}/${maxLength}`;
+            
+            if (currentLength > maxLength * 0.9) {
+                fromCount.classList.add("text-red-500");
+                fromCount.classList.remove("text-gray-500");
+            } else {
+                fromCount.classList.remove("text-red-500");
+                fromCount.classList.add("text-gray-500");
+            }
+        }
+
+        // Save to history
+        function saveToHistory(item) {
+            item.timestamp = new Date().toISOString();
+            
+            let history = JSON.parse(localStorage.getItem("translationHistory") || "[]");
+            history.unshift(item);
+            history = history.slice(0, 50);
+            
+            localStorage.setItem("translationHistory", JSON.stringify(history));
+            loadHistory();
+        }
+
+        // Load history
+        function loadHistory() {
+            const history = JSON.parse(localStorage.getItem("translationHistory") || "[]");
+            historyList.innerHTML = "";
+            
+            if (history.length === 0) {
+                historyList.innerHTML = '<li class="text-gray-500 text-sm">No history yet</li>';
+                return;
+            }
+            
+            history.forEach((item, index) => {
+                const li = document.createElement("li");
+                li.className = "bg-white p-2 rounded cursor-pointer hover:bg-blue-50 transition";
+                
+                if (item.type === 'translation') {
+                    li.innerHTML = `
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1 truncate">
+                                <span class="font-medium">${item.original.substring(0, 30)}${item.original.length > 30 ? '...' : ''}</span>
+                                <span class="block text-xs text-gray-500">${countries[item.from]} → ${countries[item.to]}</span>
+                            </div>
+                            <button class="history-item-btn ml-2 text-blue-600 hover:text-blue-800" data-index="${index}">
+                                <i class="fas fa-redo"></i>
+                            </button>
+                        </div>
+                    `;
+                    li.addEventListener("click", () => loadHistoryItem(index, true));
+                } else if (item.type === 'dictionary') {
+                    li.innerHTML = `
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1 truncate">
+                                <span class="font-medium">${item.word}</span>
+                                <span class="block text-xs text-gray-500">Dictionary lookup</span>
+                            </div>
+                            <button class="history-item-btn ml-2 text-blue-600 hover:text-blue-800" data-index="${index}">
+                                <i class="fas fa-redo"></i>
+                            </button>
+                        </div>
+                    `;
+                    li.addEventListener("click", () => loadDictionaryHistoryItem(index));
+                }
+                
+                historyList.appendChild(li);
+            });
+            
+            // Add event listeners to history item buttons
+            document.querySelectorAll(".history-item-btn").forEach(btn => {
+                btn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const index = btn.getAttribute("data-index");
+                    const item = history[index];
+                    
+                    if (item.type === 'translation') {
+                        loadHistoryItem(index, true);
+                    } else if (item.type === 'dictionary') {
+                        loadDictionaryHistoryItem(index);
+                    }
+                });
+            });
+        }
+
+        // Load translation history item
+        function loadHistoryItem(index, showTranslation = false) {
+            const history = JSON.parse(localStorage.getItem("translationHistory") || "[]");
+            const item = history[index];
+            
+            if (item && item.type === 'translation') {
+                // Switch to translator tab if not already there
+                if (!translateTab.classList.contains("active")) {
+                    switchTab('translate');
+                }
+                
+                fromText.value = item.original;
+                fromLang.value = item.from;
+                toLang.value = item.to;
+                
+                if (showTranslation) {
+                    toText.value = item.result;
+                } else {
+                    translateText();
+                }
+                
+                fromText.focus();
+                updateCharacterCount();
+            }
+        }
+
+        // Load dictionary history item
+        function loadDictionaryHistoryItem(index) {
+            const history = JSON.parse(localStorage.getItem("translationHistory") || "[]");
+            const item = history[index];
+            
+            if (item && item.type === 'dictionary') {
+                // Switch to dictionary tab if not already there
+                if (!dictionaryTab.classList.contains("active")) {
+                    switchTab('dictionary');
+                }
+                
+                dictionaryInput.value = item.word;
+                displayDictionaryResults(item.data, item.word);
+            }
+        }
+
+        // Toggle history section
+        function toggleHistory() {
+            const isHidden = historySection.classList.contains("hidden");
+            
+            if (isHidden) {
+                historySection.classList.remove("hidden");
+                toggleHistoryBtn.innerHTML = '<i class="fas fa-history mr-1"></i> Hide History';
+            } else {
+                historySection.classList.add("hidden");
+                toggleHistoryBtn.innerHTML = '<i class="fas fa-history mr-1"></i> Show History';
+            }
+        }
+
+        // Show alert message
+        function showAlert(message, type) {
+            const existingAlert = document.querySelector(".alert-message");
+            if (existingAlert) existingAlert.remove();
+            
+            const alert = document.createElement("div");
+            alert.className = `alert-message fixed top-4 right-4 px-4 py-2 rounded-lg shadow-lg text-white ${
+                type === "error" ? "bg-red-500" : 
+                type === "warning" ? "bg-yellow-500" : 
+                "bg-green-500"
+            }`;
+            alert.textContent = message;
+            
+            document.body.appendChild(alert);
+            
+            setTimeout(() => {
+                alert.classList.add("opacity-0", "transition-opacity", "duration-300");
+                setTimeout(() => alert.remove(), 300);
+            }, 3000);
+        }
+
+        // Initialize the app when DOM is loaded
+        document.addEventListener("DOMContentLoaded", init);
+    </script>
+</body>
+</html>
